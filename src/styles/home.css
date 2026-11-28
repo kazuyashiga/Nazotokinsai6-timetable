@@ -121,6 +121,7 @@ h2 {
 }
 
 .rail {
+  position: relative;
   display: flex;
   gap: 14px;
   overflow-x: auto;

@@ -153,16 +153,50 @@
   <script>
     const detail = document.getElementById("detail");
     const detailBody = document.getElementById("detail-body");
-    document.querySelectorAll(".card").forEach((card) => {
-      card.addEventListener("click", () => {
-        const source = document.getElementById(card.dataset.detail);
-        if (!source) return;
-        detailBody.replaceChildren(source.cloneNode(true));
-        detailBody.firstElementChild.hidden = false;
-        const heading = detailBody.querySelector("h3");
-        if (heading) heading.id = "detail-title";
-        detail.showModal();
+    const rail = document.querySelector(".rail");
+    const originals = [...rail.children];
+    originals.forEach((card) => {
+      const clone = card.cloneNode(true);
+      clone.setAttribute("aria-hidden", "true");
+      clone.tabIndex = -1;
+      rail.append(clone);
+    });
+
+    const loopWidth = () => {
+      const first = rail.children[0];
+      const clone = rail.children[originals.length];
+      if (!first || !clone) return 0;
+      return clone.offsetLeft - first.offsetLeft;
+    };
+
+    let wrapping = false;
+    rail.addEventListener("scroll", () => {
+      if (wrapping) return;
+      const width = loopWidth();
+      if (width <= 0) return;
+      let next = rail.scrollLeft;
+      if (next < width) return;
+      wrapping = true;
+      const snap = rail.style.scrollSnapType;
+      rail.style.scrollSnapType = "none";
+      while (next >= width) next -= width;
+      rail.scrollLeft = next;
+      requestAnimationFrame(() => {
+        rail.style.scrollSnapType = snap;
+        wrapping = false;
       });
+    }, { passive: true });
+
+    rail.addEventListener("click", (event) => {
+      const card = event.target.closest(".card");
+      if (!card) return;
+      const source = document.getElementById(card.dataset.detail);
+      if (!source) return;
+      detailBody.replaceChildren(source.cloneNode(true));
+      detailBody.firstElementChild.hidden = false;
+      const heading = detailBody.querySelector("h3");
+      if (heading) heading.id = "detail-title";
+      detail.showModal();
     });
     document.getElementById("detail-close").addEventListener("click", () => detail.close());
     detail.addEventListener("click", (event) => {
