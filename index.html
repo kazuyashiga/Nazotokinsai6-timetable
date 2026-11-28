@@ -30,8 +30,8 @@
     <section class="about reveal" id="about" aria-labelledby="about-title">
       <h2 id="about-title">ABOUT</h2>
       <img class="about-logo" src="/home/logo-mark.png" alt="">
+      <p>「創作物を世に展開する」</p>
       <p>広島の謎解き制作サークル「つくるえぐぜ」です。</p>
-      <p>「作ったものを世の中に展開する」というのが団体名の由来。</p>
     </section>
 
     <section class="contents reveal" id="contents" aria-labelledby="contents-title">
@@ -155,37 +155,49 @@
     const detailBody = document.getElementById("detail-body");
     const rail = document.querySelector(".rail");
     const originals = [...rail.children];
-    originals.forEach((card) => {
+    const cloneCard = (card) => {
       const clone = card.cloneNode(true);
       clone.setAttribute("aria-hidden", "true");
       clone.tabIndex = -1;
-      rail.append(clone);
-    });
+      return clone;
+    };
+    const firstOriginal = originals[0];
+    originals.forEach((card) => rail.insertBefore(cloneCard(card), firstOriginal));
+    originals.forEach((card) => rail.append(cloneCard(card)));
 
     const loopWidth = () => {
-      const first = rail.children[0];
-      const clone = rail.children[originals.length];
-      if (!first || !clone) return 0;
-      return clone.offsetLeft - first.offsetLeft;
+      const start = rail.children[originals.length];
+      const nextSet = rail.children[originals.length * 2];
+      if (!start || !nextSet) return 0;
+      return nextSet.offsetLeft - start.offsetLeft;
     };
 
     let wrapping = false;
-    rail.addEventListener("scroll", () => {
+    const wrapRail = () => {
       if (wrapping) return;
       const width = loopWidth();
       if (width <= 0) return;
       let next = rail.scrollLeft;
-      if (next < width) return;
+      if (next >= width && next < width * 2) return;
       wrapping = true;
       const snap = rail.style.scrollSnapType;
       rail.style.scrollSnapType = "none";
-      while (next >= width) next -= width;
+      while (next < width) next += width;
+      while (next >= width * 2) next -= width;
       rail.scrollLeft = next;
       requestAnimationFrame(() => {
         rail.style.scrollSnapType = snap;
         wrapping = false;
       });
-    }, { passive: true });
+    };
+    rail.addEventListener("scroll", wrapRail, { passive: true });
+    wrapping = true;
+    rail.style.scrollSnapType = "none";
+    rail.scrollLeft = loopWidth();
+    requestAnimationFrame(() => {
+      rail.style.scrollSnapType = "";
+      wrapping = false;
+    });
 
     rail.addEventListener("click", (event) => {
       const card = event.target.closest(".card");
