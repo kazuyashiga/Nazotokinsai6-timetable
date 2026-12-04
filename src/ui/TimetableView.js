@@ -4,6 +4,17 @@ import { ConflictDetector } from '../core/ConflictDetector.js';
 const LOCK_SVG = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 const CHECK_SVG = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"><polyline points="20 6 9 17 4 12"/></svg>';
 
+// 列見出しだけ、ここで指定した位置で改行する。配列の1要素が1行。
+const TITLE_LINE_BREAKS = {
+  'カードデコタエテ！アンサーカード': ['カードデコタエテ！', 'アンサーカード'],
+};
+
+function titleDisplayHtml(title) {
+  const lines = TITLE_LINE_BREAKS[title];
+  if (!lines) return Parser.escapeHtml(title);
+  return lines.map((line) => `<span class="title-line">${Parser.escapeHtml(line)}</span>`).join('<br>');
+}
+
 /**
  * 全体タイムテーブル（標準サイズ統一・左縦ライン廃止・場所非表示）の描画とイベント管理
  */
@@ -306,7 +317,7 @@ export class TimetableView {
                 data-show-title="${Parser.escapeHtml(title)}"
                 aria-pressed="${isPicked ? 'true' : 'false'}"
                 aria-label="${Parser.escapeHtml(title)}を選択">
-                <span class="show-title ${isHeaderNoise ? 'mystic-text' : ''}">${Parser.escapeHtml(title)}</span>
+                <span class="show-title ${isHeaderNoise ? 'mystic-text' : ''}">${titleDisplayHtml(title)}</span>
               </button>
             </div>
             <button type="button"

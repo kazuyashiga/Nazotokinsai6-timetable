@@ -214,6 +214,7 @@
   letter-spacing: -0.015em;
   color: var(--fes-ink);
   text-align: left;
+  white-space: pre-line;
   cursor: pointer;
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -569,6 +570,10 @@
 
 .show-title-btn.is-picked .show-title {
   color: var(--fes-main);
+}
+
+.show-title .title-line {
+  white-space: nowrap;
 }
 
 /* メインビジュアル（タップで詳細ポップオーバー） */

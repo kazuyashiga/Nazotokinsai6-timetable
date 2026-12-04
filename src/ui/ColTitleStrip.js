@@ -49,7 +49,7 @@ export class ColTitleStrip {
       const picked = btn && btn.classList.contains('is-picked');
       cell.className = `cts-cell${t && t.classList.contains('mystic-text') ? ' mystic-text' : ''}${picked ? ' is-picked' : ''}`;
       cell.style.width = `${col.offsetWidth}px`;
-      cell.textContent = t ? t.textContent.trim() : '';
+      cell.textContent = t ? t.innerText.trim() : '';
       if (btn) cell.setAttribute('data-show-title', btn.getAttribute('data-show-title') || '');
       cell.setAttribute('aria-pressed', picked ? 'true' : 'false');
       return cell;
