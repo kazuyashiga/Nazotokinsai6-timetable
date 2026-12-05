@@ -24,7 +24,8 @@
     "GitHubブランチ": "main",
     "GitHub保存先パス": "public/data.json",
     "効果測定GAS URL": "https://script.google.com/macros/s/AKfycbwCTxIMtY2bpTgzzn5g18dvsTvHQDQQ3Gw2YfppBBp5f9XXvlj5NzKn1nd37r-S01fN4g/exec",
-    "GA4測定ID": "G-GPZVYG1P01"
+    "GA4測定ID": "G-GPZVYG1P01",
+    "会場マップURL": "./venues/building2/venue_map.json"
   },
   "shows": [
     {
