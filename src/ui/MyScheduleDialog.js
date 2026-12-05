@@ -401,7 +401,7 @@ export class MyScheduleDialog {
       const candidatePool = dayAllShows.filter(s => {
         if (selectedTitlesSet.has(s.title)) return false;
         if (this.isTitleExcludedFn && this.isTitleExcludedFn(s.title)) return false;
-        // タグなどの絞り込みに合わない公演は、表と同じく候補にも出さない
+        // 絞り込みに合わない公演は、表と同じく候補にも出さない
         if (this.isMatchFn && !this.isMatchFn(s)) return false;
         const isNoise = s.noiseEffect === true || String(s.noiseEffect).toUpperCase() === 'TRUE';
         if (isNoise) return false;

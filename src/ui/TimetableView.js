@@ -223,7 +223,7 @@ export class TimetableView {
     const endHour = this.config.endHour ?? 18;
     const slotAreaHeight = (endHour - startHour + 1) * this.PIXELS_PER_HOUR;
     const selectedSet = new Set(selectedIds);
-    // 絞り込み（タグなど）に合わない公演は列ごと隠す（薄くするだけだと、何十公演も横に並んだ時に比べにくいため）
+    // 絞り込みに合わない公演は列ごと隠す（薄くするだけだと、何十公演も横に並んだ時に比べにくいため）
     const titles = [...new Set(shows.map(s => s.title))]
       .filter(Boolean)
       .filter(title => isMatchFn(shows.find(s => s.title === title)));

@@ -1,9 +1,8 @@
 ﻿import { Parser } from '../core/Parser.js';
-import { Analytics } from '../core/Analytics.js';
 import { closeTopLayer } from './motion.js';
 
 /**
- * 「絞り込み・便利機能」モーダル（タグ・折りたたみ既プレイ除外）
+ * 「絞り込み・便利機能」モーダル（選択中のみ表示・折りたたみ既プレイ除外）
  * ※ 表示サイズ切替UIは設けない（標準サイズ一本化）
  */
 export class FilterModal {
@@ -13,10 +12,7 @@ export class FilterModal {
     this.isTitlePicked = isTitlePicked || (() => false);
     this.shows = [];
     this.showSelectedOnly = false;
-    this.selectedFilterTags = new Set();
     this.excludedTitles = new Set();
-    this.allExtractedTags = [];
-    this.tagRotationOffset = 0;
 
     this._bindEvents();
   }
@@ -28,21 +24,6 @@ export class FilterModal {
 
     document.getElementById('filter-selected-only')?.addEventListener('change', (e) => {
       this.showSelectedOnly = Boolean(e.target.checked);
-      this._emitFilterChange();
-    });
-
-    document.getElementById('filter-tags-wrap')?.addEventListener('click', (e) => {
-      const btn = e.target.closest('.chip-btn');
-      if (!btn) return;
-      const tag = btn.getAttribute('data-tag');
-      if (!tag) return;
-      if (this.selectedFilterTags.has(tag)) {
-        this.selectedFilterTags.delete(tag);
-      } else {
-        this.selectedFilterTags.add(tag);
-        Analytics.track('filter_tag', { filterTag: tag });
-      }
-      btn.classList.toggle('active', this.selectedFilterTags.has(tag));
       this._emitFilterChange();
     });
 
@@ -61,46 +42,10 @@ export class FilterModal {
   setContext(shows, savedExcludedTitles = []) {
     this.shows = shows || [];
     this.excludedTitles = new Set(savedExcludedTitles || []);
-    this._extractUniqueTags();
     this._updateActiveDot();
   }
 
-  _gcd(a, b) {
-    while (b !== 0) {
-      const t = b;
-      b = a % b;
-      a = t;
-    }
-    return a;
-  }
-
-  _extractUniqueTags() {
-    const tagSet = new Set();
-    this.shows.forEach(s => {
-      (s.tags || []).forEach(t => tagSet.add(t));
-    });
-    this.allExtractedTags = Array.from(tagSet).sort((a, b) => a.localeCompare(b, 'ja'));
-  }
-
-  _getEvenlyDistributedTags() {
-    const total = this.allExtractedTags.length;
-    if (total <= 1) return [...this.allExtractedTags];
-
-    let step = Math.floor(total * 0.6180339887) || 1;
-    while (this._gcd(step, total) !== 1) {
-      step = (step + 1) % total || 1;
-    }
-    this.tagRotationOffset = (this.tagRotationOffset + step) % total;
-
-    const result = [];
-    for (let i = 0; i < total; i++) {
-      result.push(this.allExtractedTags[(this.tagRotationOffset + i * step) % total]);
-    }
-    return result;
-  }
-
   open() {
-    this._renderTags();
     this._renderExcludeList();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = this.showSelectedOnly;
@@ -115,20 +60,6 @@ export class FilterModal {
     if (dialog && dialog.open) {
       closeTopLayer(dialog);
     }
-  }
-
-  _renderTags() {
-    const wrap = document.getElementById('filter-tags-wrap');
-    if (!wrap) return;
-    const tags = this._getEvenlyDistributedTags();
-    if (tags.length === 0) {
-      wrap.innerHTML = '<span style="font-size:11px; color:var(--fes-muted);">タグが登録されていません</span>';
-      return;
-    }
-    wrap.innerHTML = tags.map(tag => {
-      const active = this.selectedFilterTags.has(tag) ? 'active' : '';
-      return `<button type="button" class="chip-btn ${active}" data-tag="${Parser.escapeHtml(tag)}">${Parser.escapeHtml(tag)}</button>`;
-    }).join('');
   }
 
   _renderExcludeList() {
@@ -158,31 +89,21 @@ export class FilterModal {
     return this.excludedTitles.has(title);
   }
 
-  /** タグまたは選択中のみ表示で絞り込んでいるか（参加済みの非表示は含めない） */
+  /** 選択中のみ表示で絞り込んでいるか（参加済みの非表示は含めない） */
   hasMatchFilter() {
-    return this.selectedFilterTags.size > 0 || this.showSelectedOnly;
+    return this.showSelectedOnly;
   }
 
   doesShowMatchFilter(show) {
     if (this.showSelectedOnly && !this.isTitlePicked(show && show.title)) return false;
-
-    if (this.selectedFilterTags.size > 0) {
-      const tags = show.tags || [];
-      if (!Array.from(this.selectedFilterTags).some(t => tags.includes(t))) {
-        return false;
-      }
-    }
-
     return true;
   }
 
   reset() {
     this.showSelectedOnly = false;
-    this.selectedFilterTags.clear();
     this.excludedTitles.clear();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = false;
-    this._renderTags();
     this._renderExcludeList();
     this._updateActiveDot();
     if (this.onExcludeChange) this.onExcludeChange(this.excludedTitles);
@@ -190,10 +111,7 @@ export class FilterModal {
   }
 
   _updateActiveDot() {
-    const hasActive =
-      this.selectedFilterTags.size > 0 ||
-      this.excludedTitles.size > 0 ||
-      this.showSelectedOnly;
+    const hasActive = this.excludedTitles.size > 0 || this.showSelectedOnly;
     document.getElementById('tools-open-btn')?.classList.toggle('has-active', hasActive);
   }
 
