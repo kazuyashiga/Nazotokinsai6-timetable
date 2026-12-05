@@ -2,8 +2,8 @@
 
 /**
  * 公演詳細（リング型）。
- * ポスターを真ん中に、左上=難易度・左下=所要時間と定員・右上=料金・右下=場所・下=タグを置く（見るだけ）。
- * 開く：列のポスターが中央へ飛ぶのと同時に、5 つがポスターの裏から約 90 度回りながら開き、ポスターが止まった少し後に開き終わる。
+ * ポスターを真ん中に、左=所要時間と定員・右上=料金・右下=場所・下=タグを置く（見るだけ）。
+ * 開く：列のポスターが中央へ飛ぶのと同時に、札がポスターの裏から約 90 度回りながら開き、ポスターが止まった少し後に開き終わる。
  * 背景のぼかしはリングより一回り大きいパネルだけ。パネルの外は表が見えたまま。
  * 閉じる：逆再生（輪が裏へ戻り、ポスターが列へ帰る）。×・ぼかしの所・パネルの外・Esc で閉じる。
  * パネルの外で別の公演のポスター／「詳細」を押したら、閉じる操作をはさまずにその公演へ切り替える。
@@ -155,22 +155,7 @@ export class SpecPopup {
     return raw;
   }
 
-  _difficultyHtml(show) {
-    const d = show.difficulty;
-    const gauge = (n) => `<span class="ring-gauge" aria-hidden="true">${
-      Array.from({ length: 10 }, (_, k) => `<i class="${n !== null && k < n ? 'is-on' : ''}"></i>`).join('')
-    }</span>`;
-    if (d && d.isNumeric) {
-      const n = Math.max(0, Math.min(10, Number(d.value) || 0));
-      const numHtml = n >= 10 ? `<span class="ring-tcy">${n}</span>` : String(n);
-      return `<span class="ring-diff-num">${numHtml}</span><span class="ring-diff-max">／<span class="ring-tcy">10</span></span>${gauge(n)}`;
-    }
-    const text = d ? String(d.displayText || '').trim() : '';
-    if (!text || /^[-ー—―]$/.test(text) || text === '未定') return `<span class="ring-diff-num">—</span>${gauge(null)}`;
-    return verticalHtml(text);
-  }
-
-  /** 中身を入れる（ポスター・ぼかし・5つの札） */
+  /** 中身を入れる（ポスター・ぼかし・札） */
   prepare(showId) {
     const show = this.showsById.get(showId);
     if (!show) return false;
@@ -190,7 +175,6 @@ export class SpecPopup {
     const durCap = [durText, cap].filter(Boolean).join('／');
 
     const set = (id, html) => { const el = this._el(id); if (el) el.innerHTML = html; };
-    set('pop-diff', this._difficultyHtml(show));
     set('pop-dur', durCap ? verticalHtml(durCap) : '—');
     set('pop-fee', verticalHtml(this._formatFee(show.fee)));
     set('pop-room', verticalHtml(show.room || '未定'));
@@ -237,7 +221,7 @@ export class SpecPopup {
     const tagsH = this._el('pop-tags')?.offsetHeight || 0;
     const maxPh = vh - 56 - 24 - 18 - tagsH - 16;
     if ((pw * 424) / 300 > maxPh) { pw = Math.max(120, (maxPh * 300) / 424); apply(); }
-    layout.querySelectorAll('.ring-slot-value:not(.is-diff)').forEach((v) => {
+    layout.querySelectorAll('.ring-slot-value').forEach((v) => {
       v.style.fontSize = '';
       let fs = 18;
       while (fs > 12 && v.getBoundingClientRect().width > fs * 1.6) { fs -= 1; v.style.fontSize = `${fs}px`; }

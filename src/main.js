@@ -209,7 +209,7 @@ function syncSelectionState() {
     unlockedShows: state.unlockedShows,
     unlockedUrls: state.unlockedUrls,
     isTitleExcludedFn: (title) => filterModal.isTitleExcluded(title),
-    // スキマ候補にも難易度・タグの絞り込みを効かせる（開いた時点の絞り込みをその場で読む）
+    // スキマ候補にもタグなどの絞り込みを効かせる（開いた時点の絞り込みをその場で読む）
     isMatchFn: (show) => (filterModal ? filterModal.doesShowMatchFilter(show) : true),
     isFilterActiveFn: () => (filterModal ? filterModal.hasMatchFilter() : false)
   });

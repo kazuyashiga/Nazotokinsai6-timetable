@@ -3,7 +3,7 @@ import { Analytics } from '../core/Analytics.js';
 import { closeTopLayer } from './motion.js';
 
 /**
- * 「絞り込み・便利機能」モーダル（難易度・機会均等タグ・折りたたみ既プレイ除外）
+ * 「絞り込み・便利機能」モーダル（タグ・折りたたみ既プレイ除外）
  * ※ 表示サイズ切替UIは設けない（標準サイズ一本化）
  */
 export class FilterModal {
@@ -12,9 +12,6 @@ export class FilterModal {
     this.onExcludeChange = onExcludeChange;
     this.isTitlePicked = isTitlePicked || (() => false);
     this.shows = [];
-    this.filterTargetDiff = 'ALL';
-    this.filterDiffOp = 'GTE';
-    this.currentDiffVal = 3;
     this.showSelectedOnly = false;
     this.selectedFilterTags = new Set();
     this.excludedTitles = new Set();
@@ -33,16 +30,6 @@ export class FilterModal {
       this.showSelectedOnly = Boolean(e.target.checked);
       this._emitFilterChange();
     });
-
-    document.getElementById('diff-all-btn')?.addEventListener('click', () => {
-      this.filterTargetDiff = 'ALL';
-      this._updateDiffUI();
-      this._emitFilterChange();
-    });
-    document.getElementById('diff-step-minus')?.addEventListener('click', () => this.stepDifficulty(-1));
-    document.getElementById('diff-step-plus')?.addEventListener('click', () => this.stepDifficulty(1));
-    document.getElementById('diff-gte-btn')?.addEventListener('click', () => this.setDiffOp('GTE'));
-    document.getElementById('diff-lte-btn')?.addEventListener('click', () => this.setDiffOp('LTE'));
 
     document.getElementById('filter-tags-wrap')?.addEventListener('click', (e) => {
       const btn = e.target.closest('.chip-btn');
@@ -115,7 +102,6 @@ export class FilterModal {
   open() {
     this._renderTags();
     this._renderExcludeList();
-    this._updateDiffUI();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = this.showSelectedOnly;
     const dialog = document.getElementById('filter-dialog');
@@ -128,45 +114,6 @@ export class FilterModal {
     const dialog = document.getElementById('filter-dialog');
     if (dialog && dialog.open) {
       closeTopLayer(dialog);
-    }
-  }
-
-  stepDifficulty(delta) {
-    if (this.filterTargetDiff === 'ALL') {
-      this.filterTargetDiff = String(this.currentDiffVal);
-    } else {
-      this.currentDiffVal = Math.max(1, Math.min(10, this.currentDiffVal + delta));
-      this.filterTargetDiff = String(this.currentDiffVal);
-    }
-    this._updateDiffUI();
-    this._emitFilterChange();
-  }
-
-  setDiffOp(op) {
-    this.filterDiffOp = op;
-    if (this.filterTargetDiff === 'ALL') {
-      this.filterTargetDiff = String(this.currentDiffVal);
-    }
-    this._updateDiffUI();
-    this._emitFilterChange();
-  }
-
-  _updateDiffUI() {
-    const allBtn = document.getElementById('diff-all-btn');
-    const rangeControls = document.getElementById('diff-range-controls');
-    const valLabel = document.getElementById('diff-val-label');
-    const gteBtn = document.getElementById('diff-gte-btn');
-    const lteBtn = document.getElementById('diff-lte-btn');
-    const summaryEl = document.getElementById('diff-summary-text');
-
-    const isAll = this.filterTargetDiff === 'ALL';
-    if (allBtn) allBtn.classList.toggle('active', isAll);
-    if (rangeControls) rangeControls.style.opacity = isAll ? '0.42' : '1';
-    if (valLabel) valLabel.textContent = String(this.currentDiffVal);
-    if (gteBtn) gteBtn.classList.toggle('active', this.filterDiffOp === 'GTE');
-    if (lteBtn) lteBtn.classList.toggle('active', this.filterDiffOp === 'LTE');
-    if (summaryEl) {
-      summaryEl.textContent = isAll ? '指定なし' : `${this.currentDiffVal}${this.filterDiffOp === 'GTE' ? '以上' : '以下'}`;
     }
   }
 
@@ -211,22 +158,13 @@ export class FilterModal {
     return this.excludedTitles.has(title);
   }
 
-  /** 難易度かタグで絞り込んでいるか（参加済みの非表示は含めない） */
+  /** タグまたは選択中のみ表示で絞り込んでいるか（参加済みの非表示は含めない） */
   hasMatchFilter() {
-    return this.filterTargetDiff !== 'ALL' || this.selectedFilterTags.size > 0 || this.showSelectedOnly;
+    return this.selectedFilterTags.size > 0 || this.showSelectedOnly;
   }
 
   doesShowMatchFilter(show) {
     if (this.showSelectedOnly && !this.isTitlePicked(show && show.title)) return false;
-
-    if (this.filterTargetDiff !== 'ALL') {
-      const targetNum = parseInt(this.filterTargetDiff, 10);
-      const showDiffNum = show.difficulty && show.difficulty.isNumeric ? show.difficulty.value : NaN;
-      if (!isNaN(showDiffNum)) {
-        if (this.filterDiffOp === 'GTE' && showDiffNum < targetNum) return false;
-        if (this.filterDiffOp === 'LTE' && showDiffNum > targetNum) return false;
-      }
-    }
 
     if (this.selectedFilterTags.size > 0) {
       const tags = show.tags || [];
@@ -239,15 +177,11 @@ export class FilterModal {
   }
 
   reset() {
-    this.filterTargetDiff = 'ALL';
-    this.currentDiffVal = 3;
-    this.filterDiffOp = 'GTE';
     this.showSelectedOnly = false;
     this.selectedFilterTags.clear();
     this.excludedTitles.clear();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = false;
-    this._updateDiffUI();
     this._renderTags();
     this._renderExcludeList();
     this._updateActiveDot();
@@ -257,7 +191,6 @@ export class FilterModal {
 
   _updateActiveDot() {
     const hasActive =
-      this.filterTargetDiff !== 'ALL' ||
       this.selectedFilterTags.size > 0 ||
       this.excludedTitles.size > 0 ||
       this.showSelectedOnly;

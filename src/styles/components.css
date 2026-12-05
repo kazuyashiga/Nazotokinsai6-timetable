@@ -310,7 +310,7 @@
   padding: calc(env(safe-area-inset-top, 0px) + 56px) 8px calc(env(safe-area-inset-bottom, 0px) + 24px);
 }
 
-/* 逆五角形：左に2つ・右に2つ・下にタグ。--side / --pw / --ph は SpecPopup が画面に合わせて決める */
+/* リング：左右に札・下にタグ。--side / --pw / --ph は SpecPopup が画面に合わせて決める */
 .ring-layout {
   --side: 46px;
   --pw: 260px;
@@ -330,6 +330,10 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+}
+
+.ring-side:has(> .ring-slot:only-child) {
+  justify-content: center;
 }
 
 .ring-side.is-left { grid-column: 1; }
@@ -353,6 +357,11 @@
   align-items: flex-end;
 }
 
+.ring-side > .ring-slot:only-child {
+  height: calc(var(--ph) - 16px);
+  align-items: center;
+}
+
 .ring-slot-label {
   font: 700 11.5px/1 var(--ring-font);
   color: var(--ring-ink-soft);
@@ -368,38 +377,6 @@
 /* 縦中横（2桁まで）と、1字ずつ縦に積む（3桁以上） */
 .ring-tcy { text-combine-upright: all; }
 .ring-upr { text-orientation: upright; letter-spacing: -0.02em; }
-
-.ring-diff-num {
-  font-size: 32px;
-  line-height: 1;
-  text-orientation: upright;
-}
-
-.ring-diff-max {
-  font-size: 13px;
-  color: var(--ring-ink-soft);
-}
-
-.ring-gauge {
-  display: inline-flex;
-  flex-direction: row;
-  gap: 3px;
-  margin-block-start: 7px;
-  vertical-align: middle;
-}
-
-/* 目盛りの太さは欄の高さに合わせて縮める（小さい画面でも難易度を1列に収める） */
-.ring-gauge i {
-  width: 12px;
-  height: clamp(3px, calc((var(--ph) / 2 - 90px) / 10 - 3px), 6px);
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.2);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-.ring-gauge i.is-on {
-  background: #ffffff;
-}
 
 .ring-tags {
   grid-column: 1 / -1;
