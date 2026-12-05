@@ -258,6 +258,8 @@ function renderTimetable() {
   const dayShows = state.allShows.filter(s => {
     if (parseDayNum(s.day) !== state.currentDayNum) return false;
     if (filterModal && filterModal.isTitleExcluded(s.title)) return false;
+    // 完売非表示ON：完売の時間帯を除く。残った枠が0なら列ごと消える
+    if (filterModal && filterModal.hideSoldOut && s.isSoldOut) return false;
     return true;
   });
 

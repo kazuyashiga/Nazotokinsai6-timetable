@@ -2,7 +2,7 @@
 import { closeTopLayer } from './motion.js';
 
 /**
- * 「絞り込み・便利機能」モーダル（選択中のみ表示・折りたたみ既プレイ除外）
+ * 「絞り込み・便利機能」モーダル（選択中のみ表示・完売非表示・折りたたみ既プレイ除外）
  * ※ 表示サイズ切替UIは設けない（標準サイズ一本化）
  */
 export class FilterModal {
@@ -12,6 +12,7 @@ export class FilterModal {
     this.isTitlePicked = isTitlePicked || (() => false);
     this.shows = [];
     this.showSelectedOnly = false;
+    this.hideSoldOut = false;
     this.excludedTitles = new Set();
 
     this._bindEvents();
@@ -24,6 +25,11 @@ export class FilterModal {
 
     document.getElementById('filter-selected-only')?.addEventListener('change', (e) => {
       this.showSelectedOnly = Boolean(e.target.checked);
+      this._emitFilterChange();
+    });
+
+    document.getElementById('filter-hide-sold-out')?.addEventListener('change', (e) => {
+      this.hideSoldOut = Boolean(e.target.checked);
       this._emitFilterChange();
     });
 
@@ -49,6 +55,8 @@ export class FilterModal {
     this._renderExcludeList();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = this.showSelectedOnly;
+    const hideSoldOut = document.getElementById('filter-hide-sold-out');
+    if (hideSoldOut) hideSoldOut.checked = this.hideSoldOut;
     const dialog = document.getElementById('filter-dialog');
     if (dialog && typeof dialog.showModal === 'function') {
       dialog.showModal();
@@ -89,9 +97,9 @@ export class FilterModal {
     return this.excludedTitles.has(title);
   }
 
-  /** 選択中のみ表示で絞り込んでいるか（参加済みの非表示は含めない） */
+  /** 選択中のみ／完売非表示で絞り込んでいるか（参加済みの非表示は含めない） */
   hasMatchFilter() {
-    return this.showSelectedOnly;
+    return this.showSelectedOnly || this.hideSoldOut;
   }
 
   doesShowMatchFilter(show) {
@@ -101,9 +109,12 @@ export class FilterModal {
 
   reset() {
     this.showSelectedOnly = false;
+    this.hideSoldOut = false;
     this.excludedTitles.clear();
     const selectedOnly = document.getElementById('filter-selected-only');
     if (selectedOnly) selectedOnly.checked = false;
+    const hideSoldOut = document.getElementById('filter-hide-sold-out');
+    if (hideSoldOut) hideSoldOut.checked = false;
     this._renderExcludeList();
     this._updateActiveDot();
     if (this.onExcludeChange) this.onExcludeChange(this.excludedTitles);
@@ -111,7 +122,7 @@ export class FilterModal {
   }
 
   _updateActiveDot() {
-    const hasActive = this.excludedTitles.size > 0 || this.showSelectedOnly;
+    const hasActive = this.excludedTitles.size > 0 || this.showSelectedOnly || this.hideSoldOut;
     document.getElementById('tools-open-btn')?.classList.toggle('has-active', hasActive);
   }
 
