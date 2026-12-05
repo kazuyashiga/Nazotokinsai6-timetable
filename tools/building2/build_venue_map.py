@@ -5,6 +5,8 @@
   python3 tools/building2/build_venue_map.py /path/to/2号館.pdf
 
 依存: pymupdf, pillow
+
+階の移動に使う階段は左下の本階段のみ（北側の非常階段は階またぎに使わない）。
 """
 from __future__ import annotations
 
@@ -24,13 +26,45 @@ FLOOR_LABEL = {"2F": "2階", "3F": "3階", "4F": "4階", "5F": "5階", "6F": "6�
 MPP = 0.018
 
 
-def clip_for(page: fitz.Page) -> fitz.Rect:
+def building_rect(page: fitz.Page) -> fitz.Rect:
     drawings = page.get_drawings()
     rects = [d["rect"] for d in drawings if d.get("rect") and d["rect"].width > 50 and d["rect"].height > 50]
     tall = [r for r in rects if r.height > r.width * 1.2 and r.width > 80]
-    br = max(tall, key=lambda r: r.width * r.height)
-    pad = 18
-    return fitz.Rect(br.x0 - pad, br.y0 - pad - 40, br.x1 + pad, br.y1 + pad + 30) & page.rect
+    return max(tall, key=lambda r: r.width * r.height)
+
+
+def main_stairs_rect(page: fitz.Page, br: fitz.Rect) -> fitz.Rect | None:
+    """左下に見切れている本階段の外接矩形（PDF座標）。"""
+    drawings = page.get_drawings()
+    rects = [d["rect"] for d in drawings if d.get("rect")]
+    # 建物の左〜下に食い込む図形を集める
+    parts = [
+        r
+        for r in rects
+        if r.x0 < br.x0 + 5
+        and r.x1 > br.x0 - 80
+        and r.y0 > br.y1 - 220
+        and r.y1 > br.y1 - 40
+        and r.width > 5
+    ]
+    if not parts:
+        return None
+    x0 = min(r.x0 for r in parts)
+    y0 = min(r.y0 for r in parts)
+    x1 = max(r.x1 for r in parts)
+    y1 = max(r.y1 for r in parts)
+    return fitz.Rect(x0, y0, x1, y1)
+
+
+def clip_for(page: fitz.Page) -> fitz.Rect:
+    br = building_rect(page)
+    stairs = main_stairs_rect(page, br)
+    # 左下の本階段が切れないよう余白を広げる
+    left = min(br.x0 - 18, stairs.x0 - 12 if stairs else br.x0 - 60)
+    top = br.y0 - 58
+    right = br.x1 + 18
+    bottom = max(br.y1 + 30, stairs.y1 + 16 if stairs else br.y1 + 30)
+    return fitz.Rect(left, top, right, bottom) & page.rect
 
 
 def to_img(clip: fitz.Rect, x: float, y: float) -> tuple[int, int]:
@@ -38,6 +72,8 @@ def to_img(clip: fitz.Rect, x: float, y: float) -> tuple[int, int]:
 
 
 def extract_floor(page: fitz.Page, fid: str) -> dict:
+    br = building_rect(page)
+    stairs_pdf = main_stairs_rect(page, br)
     clip = clip_for(page)
     pix = page.get_pixmap(matrix=fitz.Matrix(ZOOM, ZOOM), clip=clip, alpha=False)
     img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
@@ -67,12 +103,23 @@ def extract_floor(page: fitz.Page, fid: str) -> dict:
             if emerg is None or pos[1] < emerg[1]:
                 emerg = pos
 
+    stairs_img = None
+    approach_img = None
+    if stairs_pdf:
+        # 階段本体の中心（見切れていた部分を含む）
+        stairs_img = to_img(clip, (stairs_pdf.x0 + stairs_pdf.x1) / 2, (stairs_pdf.y0 + stairs_pdf.y1) / 2)
+        # 手前＝建物左端と階段の接点（これまで階段だと思っていた位置）
+        approach_img = to_img(clip, br.x0 + 8, (stairs_pdf.y0 + min(stairs_pdf.y1, br.y1)) / 2)
+
     return {
         "width": img.width,
         "height": img.height,
         "rooms": rooms,
         "elev_label": elev,
         "emerg_label": emerg,
+        "stairs": stairs_img,
+        "approach": approach_img,
+        "building_left_img": to_img(clip, br.x0, br.y1 - 40),
     }
 
 
@@ -90,11 +137,19 @@ def build(pdf_path: Path) -> dict:
         w, h = d["width"], d["height"]
         corridor_x = d["emerg_label"][0] if d["emerg_label"] else w // 2
         # エレベーター表記は図の下端寄りなので、シャフトは少し上へ
-        elev_y = min(int(h * 0.88), (d["elev_label"][1] - 160) if d["elev_label"] else int(h * 0.88))
+        elev_y = min(int(h * 0.86), (d["elev_label"][1] - 180) if d["elev_label"] else int(h * 0.86))
         elev_x = corridor_x
         emerg_x, emerg_y = d["emerg_label"] if d["emerg_label"] else (corridor_x, int(h * 0.06))
         emerg_y = max(emerg_y + 40, int(h * 0.08))
-        stairs_x, stairs_y = int(corridor_x - 220), elev_y
+
+        if d["stairs"]:
+            stairs_x, stairs_y = d["stairs"]
+        else:
+            stairs_x, stairs_y = 70, elev_y + 40
+        if d["approach"]:
+            approach_x, approach_y = d["approach"]
+        else:
+            approach_x, approach_y = d["building_left_img"][0], elev_y
 
         floors.append(
             {
@@ -111,6 +166,8 @@ def build(pdf_path: Path) -> dict:
         elev_id = f"{fid.lower()}-elev"
         emerg_id = f"{fid.lower()}-emerg"
         stairs_id = f"{fid.lower()}-stairs"
+        approach_id = f"{fid.lower()}-stairs-approach"
+
         nodes.append(
             {
                 "id": elev_id,
@@ -122,17 +179,18 @@ def build(pdf_path: Path) -> dict:
                 "link": "b2-elevator",
             }
         )
+        # 非常階段は地図上の目印のみ（階またぎの link は付けない）
         nodes.append(
             {
                 "id": emerg_id,
                 "floor": fid,
                 "x": emerg_x,
                 "y": emerg_y,
-                "kind": "stairs",
+                "kind": "path",
                 "name": "非常階段",
-                "link": "b2-emerg",
             }
         )
+        # 左下の本階段だけを階またぎに使う
         nodes.append(
             {
                 "id": stairs_id,
@@ -142,6 +200,16 @@ def build(pdf_path: Path) -> dict:
                 "kind": "stairs",
                 "name": "階段",
                 "link": "b2-stairs",
+            }
+        )
+        nodes.append(
+            {
+                "id": approach_id,
+                "floor": fid,
+                "x": approach_x,
+                "y": approach_y,
+                "kind": "path",
+                "name": "階段前",
             }
         )
 
@@ -157,10 +225,12 @@ def build(pdf_path: Path) -> dict:
             edges.append([a, b])
         edges.append([elev_id, spine[-1]])
         edges.append([emerg_id, spine[0]])
-        edges.append([stairs_id, spine[-1]])
+        # 廊下南端 → 階段前 → 階段
+        edges.append([approach_id, spine[-1]])
+        edges.append([approach_id, stairs_id])
         south = f"{fid.lower()}-south"
-        nodes.append({"id": south, "floor": fid, "x": (stairs_x + elev_x) // 2, "y": elev_y, "kind": "path"})
-        edges.append([stairs_id, south])
+        nodes.append({"id": south, "floor": fid, "x": (approach_x + elev_x) // 2, "y": elev_y, "kind": "path"})
+        edges.append([approach_id, south])
         edges.append([south, elev_id])
 
         def nearest_spine(y: int) -> str:
@@ -204,6 +274,9 @@ def main() -> int:
     print(f"wrote {out_json}")
     print(f"floors={len(venue['floors'])} nodes={len(venue['nodes'])} edges={len(venue['edges'])}")
     print("rooms:", ", ".join(rooms))
+    for n in venue["nodes"]:
+        if n["floor"] == "2F" and ("stairs" in n["id"] or n["id"].endswith("-elev")):
+            print("2F node", n["id"], n["x"], n["y"], n.get("kind"), n.get("link"))
     return 0
 
 
