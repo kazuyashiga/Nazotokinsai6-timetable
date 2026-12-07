@@ -144,6 +144,12 @@ h2 {
   color: var(--teal);
 }
 
+.festival-banner {
+  width: min(880px, 100%);
+  height: auto;
+  margin: 6px 0 26px;
+}
+
 .festival-title {
   margin: 0 0 18px;
   font-size: clamp(2.8rem, 9vw, 5.4rem);
