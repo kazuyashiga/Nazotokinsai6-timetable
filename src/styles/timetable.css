@@ -483,6 +483,15 @@
     inset 0 -2px 0 color-mix(in oklab, var(--fes-danger) 70%, transparent);
 }
 
+/* 選択した公演の列。横帯より薄く、時刻の範囲だけを縦に敷く */
+.venue-col.is-col-selected .col-slots::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: color-mix(in oklab, var(--fes-main) 10%, transparent);
+}
+
 .venue-col {
   width: var(--col-width);
   flex: 0 0 var(--col-width);

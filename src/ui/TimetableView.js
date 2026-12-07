@@ -308,9 +308,10 @@ export class TimetableView {
 
       const feeText = this._formatFee(base.fee);
       const isPicked = pickedTitles.has(title);
+      const hasSelected = groupShows.some(s => selectedSet.has(s.id));
 
       return `
-        <div class="venue-col ${isPicked ? 'is-title-picked' : ''}" style="background-size: 100% ${Math.max(12, ((this.config.stepMin || 30) / 60) * this.PIXELS_PER_HOUR)}px;">
+        <div class="venue-col ${isPicked ? 'is-title-picked' : ''} ${hasSelected ? 'is-col-selected' : ''}" style="background-size: 100% ${Math.max(12, ((this.config.stepMin || 30) / 60) * this.PIXELS_PER_HOUR)}px;">
           <div class="col-header">
             ${isHeaderNoise ? '<div class="mystic-shimmer"></div>' : ''}
             <div>
@@ -357,6 +358,10 @@ export class TimetableView {
       const id = card.getAttribute('data-show-id');
       card.classList.toggle('is-selected', selectedSet.has(id));
       card.classList.toggle('is-conflict', conflictIds.has(id));
+    });
+    document.querySelectorAll('#timetable-grid .venue-col').forEach(col => {
+      const selected = [...col.querySelectorAll('.show-card')].some(card => selectedSet.has(card.getAttribute('data-show-id')));
+      col.classList.toggle('is-col-selected', selected);
     });
     this._syncTimeBands(selectedSet, conflictIds);
   }
