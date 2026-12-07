@@ -188,6 +188,10 @@ h2 {
 .cta-link:hover::after,
 .cta-link:focus-visible::after { transform: translateX(6px); }
 
+.now-card + .now-card {
+  margin-top: 16px;
+}
+
 .now-card {
   display: grid;
   grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
@@ -204,7 +208,7 @@ h2 {
   width: 100%;
 }
 
-.now-visual img {
+.now-visual.card img {
   width: 100%;
   height: auto;
   aspect-ratio: 595 / 842;
