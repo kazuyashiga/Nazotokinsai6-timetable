@@ -1,0 +1,39 @@
+name: Remind sold-out sync frequency
+
+on:
+  schedule:
+    # 2027-01-09 10:00 JST
+    - cron: "0 1 9 1 *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open reminder issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          year=$(date -u +%Y)
+          if [ "$year" != "2027" ]; then
+            echo "Skip reminder outside 2027."
+            exit 0
+          fi
+          existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state all --search "完売同期の頻度を見直す in:title" --json number --jq 'length')
+          if [ "$existing" != "0" ]; then
+            echo "Reminder issue already exists."
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title "完売同期の頻度を見直す" \
+            --body "$(cat <<'EOF'
+1月9日になりました。完売情報の取得・反映頻度を見直すタイミングです。
+
+現在の設定は毎日 10:00 と 22:00（日本時間）です。
+希望の頻度が決まったら、この Issue に書いてください。
+EOF
+)"

@@ -2,8 +2,8 @@ name: Sync sold-out slots
 
 on:
   schedule:
-    # 毎日 09:00 JST
-    - cron: "0 0 * * *"
+    # 毎日 10:00 / 22:00 JST
+    - cron: "0 1,13 * * *"
   workflow_dispatch:
 
 permissions:
